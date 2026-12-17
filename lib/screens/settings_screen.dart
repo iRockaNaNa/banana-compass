@@ -3,26 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../models/settings.dart';
 import '../services/premium.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 import '../utils/coordinates.dart';
 import 'paywall_screen.dart';
 
-/// Settings: theme, north mode, coordinate format, units, mils,
-/// refresh rate, compass shape, and the Premium row. Premium-gated
-/// rows show a lock and open the paywall when tapped.
+/// Settings: Metro appearance (accent, background, red light — free),
+/// north mode, coordinate format, units, mils, refresh rate, compass
+/// shape, and the Premium row. Premium-gated rows show a lock and
+/// open the paywall when tapped.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.settings,
+    required this.metroSettings,
     required this.purchaseService,
   });
 
   final AppSettings settings;
+  final MetroThemeSettings metroSettings;
   final PurchaseService purchaseService;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('settings')),
       body: ListenableBuilder(
         listenable: Listenable.merge([settings, purchaseService.isPremium]),
         builder: (context, _) {
@@ -30,11 +34,11 @@ class SettingsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              _sectionTitle(context, 'Premium'),
+              _sectionTitle(context, 'premium'),
               _premiumRow(context, isPremium),
-              _sectionTitle(context, 'Look'),
-              _themeRow(context),
-              _sectionTitle(context, 'Compass'),
+              const SizedBox(height: 18),
+              MetroAppearanceControls(settings: metroSettings),
+              _sectionTitle(context, 'compass'),
               _northRow(context),
               _coordFormatRow(context),
               _switchRow(
@@ -45,10 +49,10 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (v) => settings.setShowMils(v),
               ),
               _shapeRow(context, isPremium),
-              _sectionTitle(context, 'Units & refresh'),
+              _sectionTitle(context, 'units & refresh'),
               _unitsRow(context),
               _fastRefreshRow(context, isPremium),
-              _sectionTitle(context, 'About'),
+              _sectionTitle(context, 'about'),
               _aboutCard(context),
             ],
           );
@@ -58,28 +62,25 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _sectionTitle(BuildContext context, String title) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+      padding: const EdgeInsets.fromLTRB(0, 22, 0, 8),
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          color: scheme.primary,
-          letterSpacing: 1.2,
+          fontSize: 26,
+          fontWeight: FontWeight.w300,
+          color: context.metro.foreground,
         ),
       ),
     );
   }
 
   Widget _premiumRow(BuildContext context, bool isPremium) {
-    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: ListTile(
         leading: Icon(
           isPremium ? Icons.star : Icons.star_border,
-          color: scheme.primary,
+          color: context.metro.accent,
         ),
         title: Text(isPremium ? "You're Premium" : 'Go Premium'),
         subtitle: Text(
@@ -91,47 +92,6 @@ class SettingsScreen extends StatelessWidget {
         ),
         trailing: isPremium ? null : const Icon(Icons.chevron_right),
         onTap: () => PaywallScreen.open(context, purchaseService),
-      ),
-    );
-  }
-
-  Widget _themeRow(BuildContext context) {
-    return Card(
-      child: RadioGroup<AppTheme>(
-        groupValue: settings.theme,
-        onChanged: (value) {
-          if (value != null) settings.setTheme(value);
-        },
-        child: Column(
-          children: [
-            RadioListTile<AppTheme>(
-              title: const Text('Dark'),
-              subtitle: const Text(
-                'Charcoal and lime — the Nanatech look.',
-              ),
-              value: AppTheme.dark,
-            ),
-            RadioListTile<AppTheme>(
-              title: const Text('Light'),
-              subtitle: const Text('For bright daylight.'),
-              value: AppTheme.light,
-            ),
-            RadioListTile<AppTheme>(
-              title: const Text('Pure AMOLED'),
-              subtitle: const Text(
-                'True black, saves battery on OLED screens.',
-              ),
-              value: AppTheme.amoled,
-            ),
-            RadioListTile<AppTheme>(
-              title: const Text('Red Light'),
-              subtitle: const Text(
-                'Red on black — keeps your night vision.',
-              ),
-              value: AppTheme.red,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -313,7 +273,7 @@ class SettingsScreen extends StatelessWidget {
               'Banana Compass 1.0.0',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: scheme.onSurface,
               ),
             ),

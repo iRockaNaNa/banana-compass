@@ -11,6 +11,9 @@ import '../utils/heading_math.dart';
 ///
 /// The dial never rotates, so the cardinal letters stay upright and
 /// readable; only the needle moves, like a real analog compass.
+///
+/// Metro styling: flat accent needle, square ticks, big light cardinal
+/// letters — no gradients, no rounded caps.
 class CompassRose extends StatelessWidget {
   const CompassRose({
     super.key,
@@ -114,7 +117,7 @@ class _RosePainter extends CustomPainter {
       final paint = Paint()
         ..color = isCardinal ? accent : dimColor
         ..strokeWidth = isCardinal ? 3 : 1.5
-        ..strokeCap = StrokeCap.round;
+        ..strokeCap = StrokeCap.square;
       canvas.drawLine(inner, outer, paint);
     }
 
@@ -141,21 +144,25 @@ class _RosePainter extends CustomPainter {
         entry.value,
         pos,
         TextStyle(
+          fontFamily: 'Roboto',
           color: entry.key == 0 ? accent : textColor,
-          fontSize: isCardinal ? 22 : 15,
-          fontWeight: isCardinal ? FontWeight.w800 : FontWeight.w600,
+          fontSize: isCardinal ? 26 : 15,
+          fontWeight: isCardinal ? FontWeight.w300 : FontWeight.w400,
         ),
       );
     }
 
-    // Modern shape: dot markers at the intercardinal points.
+    // Modern shape: square markers at the intercardinal points.
     if (shape == CompassShape.modern) {
-      final dotPaint = Paint()..color = accent;
+      final markerPaint = Paint()..color = accent;
       for (var deg = 45; deg < 360; deg += 90) {
         final angle = toRadians(deg.toDouble());
         final pos = center +
             Offset(math.sin(angle), -math.cos(angle)) * radius * 0.62;
-        canvas.drawCircle(pos, 4, dotPaint);
+        canvas.drawRect(
+          Rect.fromCenter(center: pos, width: 8, height: 8),
+          markerPaint,
+        );
       }
     }
 
@@ -170,7 +177,7 @@ class _RosePainter extends CustomPainter {
       final arrowPaint = Paint()
         ..color = accent
         ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round;
+        ..strokeCap = StrokeCap.square;
       canvas.drawLine(base, tip, arrowPaint);
       // Arrowhead.
       final head = Path();
@@ -195,9 +202,10 @@ class _RosePainter extends CustomPainter {
         'WIND',
         center + Offset(math.sin(angle), -math.cos(angle)) * (radius - 56),
         TextStyle(
+          fontFamily: 'Roboto',
           color: accent,
           fontSize: 10,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       );
     }
@@ -206,7 +214,7 @@ class _RosePainter extends CustomPainter {
     final lubberPaint = Paint()
       ..color = accent
       ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.square;
     canvas.drawLine(
       Offset(center.dx, 2),
       Offset(center.dx, 16),
@@ -227,10 +235,13 @@ class _RosePainter extends CustomPainter {
         ..lineTo(tail.dx - perp.dx, tail.dy - perp.dy)
         ..close();
       canvas.drawPath(needle, Paint()..color = accent);
-      canvas.drawCircle(center, radius * 0.06, Paint()..color = textColor);
-      canvas.drawCircle(
-        center,
-        radius * 0.03,
+      final hub = radius * 0.11;
+      canvas.drawRect(
+        Rect.fromCenter(center: center, width: hub, height: hub),
+        Paint()..color = textColor,
+      );
+      canvas.drawRect(
+        Rect.fromCenter(center: center, width: hub / 2, height: hub / 2),
         Paint()..color = accent,
       );
     }

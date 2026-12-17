@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 
 /// Go Premium: the two ways to unlock Premium, in plain words.
 ///
@@ -33,7 +34,7 @@ class PaywallScreen extends StatelessWidget {
     final service = purchaseService;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Go Premium'),
+        title: const Text('premium'),
       ),
       body: SafeArea(
         child: ValueListenableBuilder<bool>(
@@ -58,20 +59,17 @@ class PaywallScreen extends StatelessWidget {
           Container(
             width: 84,
             height: 84,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              shape: BoxShape.circle,
-            ),
+            color: context.metro.accent,
             child: Icon(
               Icons.star,
-              color: scheme.onPrimary,
+              color: context.metro.onAccent,
               size: 44,
             ),
           ),
           const SizedBox(height: 20),
           const Text(
             "You're Premium!",
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w200),
           ),
           const SizedBox(height: 10),
           Text(
@@ -111,7 +109,7 @@ class PaywallScreen extends StatelessWidget {
         children: [
           const Text(
             'Premium lives on Android',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w200),
           ),
           const SizedBox(height: 8),
           Text(
@@ -132,10 +130,9 @@ class PaywallScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(18),
+              color: context.metro.tile,
               border: Border.all(
-                color: scheme.primary,
+                color: context.metro.accent,
                 width: 1.5,
               ),
             ),
@@ -146,8 +143,8 @@ class PaywallScreen extends StatelessWidget {
                 const Text(
                   'Get Banana Compass for Android',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w300,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -165,11 +162,11 @@ class PaywallScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Center(
+          Center(
             child: Text(
               'No ads in this app, ever — on web or on Android.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF888888)),
+              style: TextStyle(fontSize: 13, color: context.metro.muted),
             ),
           ),
         ],
@@ -195,7 +192,7 @@ class PaywallScreen extends StatelessWidget {
                 Icon(
                   Icons.check,
                   size: 18,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: context.metro.accent,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -217,7 +214,7 @@ class PaywallScreen extends StatelessWidget {
         children: [
           const Text(
             'Get the most out of your compass.',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 36, fontWeight: FontWeight.w200),
           ),
           const SizedBox(height: 8),
           Text(
@@ -304,8 +301,10 @@ class PaywallScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEA),
-                  borderRadius: BorderRadius.circular(12),
+                  color: context.metro.tile,
+                  border: Border(
+                    left: BorderSide(color: context.metro.accent, width: 4),
+                  ),
                 ),
                 child: Text(error, style: const TextStyle(fontSize: 14)),
               );
@@ -318,10 +317,10 @@ class PaywallScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Payments go through Google Play. No ads in this app, ever.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Color(0xFF888888)),
+            style: TextStyle(fontSize: 13, color: context.metro.muted),
           ),
         ],
       ),
@@ -334,8 +333,7 @@ class PaywallScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        color: context.metro.tile,
       ),
       child: Column(
         children: [
@@ -343,7 +341,7 @@ class PaywallScreen extends StatelessWidget {
           const SizedBox(height: 10),
           const Text(
             'Premium is coming soon',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300),
           ),
           const SizedBox(height: 6),
           Text(
@@ -375,16 +373,15 @@ class PaywallScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: scheme.primary, width: 1.5),
-        borderRadius: BorderRadius.circular(18),
+        color: context.metro.tile,
+        border: Border.all(color: context.metro.accent, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            title.toLowerCase(),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w300),
           ),
           const SizedBox(height: 4),
           Row(
@@ -394,8 +391,8 @@ class PaywallScreen extends StatelessWidget {
               Text(
                 price,
                 style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 44,
+                  fontWeight: FontWeight.w200,
                 ),
               ),
               const SizedBox(width: 4),

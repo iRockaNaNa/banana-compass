@@ -9,19 +9,23 @@ import 'screens/level_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/weather_screen.dart';
 import 'services/purchase_service.dart';
+import 'theme/metro_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = AppSettings();
+  final metroSettings = MetroThemeSettings();
   final purchaseService = PurchaseService();
   final appState = AppState();
   // Never blocks startup: a store failure just leaves the app free tier,
   // and settings fall back to the defaults.
   unawaited(settings.load());
+  unawaited(metroSettings.load());
   unawaited(purchaseService.initialize());
   unawaited(appState.start());
   runApp(BananaCompassApp(
     settings: settings,
+    metroSettings: metroSettings,
     purchaseService: purchaseService,
     appState: appState,
   ));
@@ -31,25 +35,28 @@ class BananaCompassApp extends StatelessWidget {
   const BananaCompassApp({
     super.key,
     required this.settings,
+    required this.metroSettings,
     required this.purchaseService,
     required this.appState,
   });
 
   final AppSettings settings;
+  final MetroThemeSettings metroSettings;
   final PurchaseService purchaseService;
   final AppState appState;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) {
+    return ValueListenableBuilder<MetroPrefs>(
+      valueListenable: metroSettings.prefs,
+      builder: (context, prefs, _) {
         return MaterialApp(
           title: 'Banana Compass',
           debugShowCheckedModeBanner: false,
-          theme: _themeFor(settings.theme),
+          theme: metroThemeData(prefs),
           home: HomeScreen(
             settings: settings,
+            metroSettings: metroSettings,
             purchaseService: purchaseService,
             appState: appState,
           ),
@@ -59,99 +66,20 @@ class BananaCompassApp extends StatelessWidget {
   }
 }
 
-/// Nanatech themes. Dark is the default: charcoal #121212 with lime
-/// #C8FF00. Pure AMOLED is true black. Red Light is a night-vision
-/// theme — red on black, so it doesn't wreck dark-adapted eyes.
-ThemeData _themeFor(AppTheme theme) {
-  final (Color scaffold, Color surface, Color primary, Color onPrimary,
-      Color text, Color muted) = switch (theme) {
-    AppTheme.dark => (
-        const Color(0xFF121212),
-        const Color(0xFF1E1E1E),
-        const Color(0xFFC8FF00),
-        Colors.black,
-        Colors.white,
-        const Color(0xFF9E9E9E),
-      ),
-    AppTheme.light => (
-        const Color(0xFFF5F5F5),
-        Colors.white,
-        const Color(0xFF5A8F00),
-        Colors.white,
-        const Color(0xFF1A1A1A),
-        const Color(0xFF666666),
-      ),
-    AppTheme.amoled => (
-        Colors.black,
-        const Color(0xFF0A0A0A),
-        const Color(0xFFC8FF00),
-        Colors.black,
-        Colors.white,
-        const Color(0xFF8A8A8A),
-      ),
-    AppTheme.red => (
-        const Color(0xFF0A0000),
-        const Color(0xFF1A0505),
-        const Color(0xFFFF3B30),
-        Colors.black,
-        const Color(0xFFFFD7D7),
-        const Color(0xFFB08080),
-      ),
-  };
-  final scheme = ColorScheme(
-    brightness:
-        theme == AppTheme.light ? Brightness.light : Brightness.dark,
-    primary: primary,
-    onPrimary: onPrimary,
-    secondary: primary,
-    onSecondary: onPrimary,
-    surface: surface,
-    onSurface: text,
-    error: const Color(0xFFFF6B6B),
-    onError: Colors.white,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scaffold,
-    appBarTheme: AppBarTheme(
-      backgroundColor: scaffold,
-      foregroundColor: text,
-      elevation: 0,
-    ),
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: surface,
-      selectedItemColor: primary,
-      unselectedItemColor: muted,
-    ),
-    cardTheme: CardThemeData(
-      color: surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: muted.withValues(alpha: 0.25)),
-      ),
-    ),
-    textTheme: TextTheme(
-      bodyMedium: TextStyle(color: text),
-      bodyLarge: TextStyle(color: text),
-      titleLarge: TextStyle(color: text, fontWeight: FontWeight.w800),
-      titleMedium: TextStyle(color: text, fontWeight: FontWeight.w700),
-    ),
-  );
-}
-
-/// Bottom navigation: Compass / Level / Weather, with Settings in the
-/// app bar.
+/// Metro pivot navigation: compass / level / weather, with Settings
+/// in the header. IndexedStack keeps every tab alive so sensor
+/// streams don't restart on a pivot tap.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.settings,
+    required this.metroSettings,
     required this.purchaseService,
     required this.appState,
   });
 
   final AppSettings settings;
+  final MetroThemeSettings metroSettings;
   final PurchaseService purchaseService;
   final AppState appState;
 
@@ -192,70 +120,70 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Banana Compass', 'Level', 'Weather'];
+    final palette = context.metro;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(titles[_tab]),
-        actions: [
-          ValueListenableBuilder<bool>(
-            valueListenable: widget.purchaseService.isPremium,
-            builder: (context, isPremium, _) {
-              if (!isPremium) return const SizedBox.shrink();
-              return const Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: Icon(Icons.star, color: Color(0xFFFFC107)),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SettingsScreen(
-                  settings: widget.settings,
-                  purchaseService: widget.purchaseService,
-                ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+              child: Row(
+                children: [
+                  const Expanded(child: MetroAppTitle()),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: widget.purchaseService.isPremium,
+                    builder: (context, isPremium, _) {
+                      if (!isPremium) return const SizedBox.shrink();
+                      return Icon(Icons.star, color: palette.accent);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.settings),
+                    tooltip: 'Settings',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SettingsScreen(
+                          settings: widget.settings,
+                          metroSettings: widget.metroSettings,
+                          purchaseService: widget.purchaseService,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
-      ),
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          CompassScreen(
-            settings: widget.settings,
-            purchaseService: widget.purchaseService,
-            appState: widget.appState,
-          ),
-          LevelScreen(
-            levelService: widget.appState.levelService,
-          ),
-          WeatherScreen(
-            settings: widget.settings,
-            purchaseService: widget.purchaseService,
-            appState: widget.appState,
-          ),
-        ],
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tab,
-        onTap: (index) => setState(() => _tab = index),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.explore),
-            label: 'Compass',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.balance),
-            label: 'Level',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.cloud),
-            label: 'Weather',
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+              child: MetroPivot(
+                labels: const ['compass', 'level', 'weather'],
+                selectedIndex: _tab,
+                onSelected: (index) => setState(() => _tab = index),
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  CompassScreen(
+                    settings: widget.settings,
+                    purchaseService: widget.purchaseService,
+                    appState: widget.appState,
+                  ),
+                  LevelScreen(
+                    levelService: widget.appState.levelService,
+                  ),
+                  WeatherScreen(
+                    settings: widget.settings,
+                    purchaseService: widget.purchaseService,
+                    appState: widget.appState,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

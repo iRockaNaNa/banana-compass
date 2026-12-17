@@ -7,6 +7,7 @@ import '../services/altitude_service.dart';
 import '../services/compass_service.dart';
 import '../services/premium.dart';
 import '../services/purchase_service.dart';
+import '../theme/metro_theme.dart';
 import '../utils/coordinates.dart';
 import '../widgets/compass_rose.dart';
 
@@ -28,7 +29,6 @@ class CompassScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<CompassReading>(
       stream: appState.compassService.readings,
       builder: (context, snapshot) {
@@ -49,7 +49,7 @@ class CompassScreen extends StatelessWidget {
                       return CompassRose(
                         heading: _displayHeading(reading),
                         shape: settings.compassShape,
-                        accent: scheme.primary,
+                        accent: context.metro.accent,
                         windDirectionDeg: wind?.windDirectionDeg,
                         showWind: isPremium &&
                             wind != null &&
@@ -88,32 +88,26 @@ class CompassScreen extends StatelessWidget {
   }
 
   Widget _buildNorthToggle(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.onSurface.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _toggleButton(
+    return Row(
+      children: [
+        Expanded(
+          child: _toggleButton(
             context,
             label: 'True North',
             selected: settings.northMode == NorthMode.trueNorth,
             onTap: () => settings.setNorthMode(NorthMode.trueNorth),
           ),
-          _toggleButton(
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _toggleButton(
             context,
             label: 'Magnetic',
             selected: settings.northMode == NorthMode.magneticNorth,
             onTap: () => settings.setNorthMode(NorthMode.magneticNorth),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -123,21 +117,19 @@ class CompassScreen extends StatelessWidget {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.metro;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        color: selected ? palette.accent : palette.tile,
         child: Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
-            color: selected ? scheme.onPrimary : scheme.onSurface,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
+            color: selected ? palette.onAccent : palette.foreground,
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
           ),
         ),
       ),
@@ -147,14 +139,17 @@ class CompassScreen extends StatelessWidget {
   Widget _buildHeadingReadout(BuildContext context, CompassReading? reading) {
     final scheme = Theme.of(context).colorScheme;
     if (reading == null) {
-      return const Text('Waiting for the compass…');
+      return Text(
+        'Waiting for the compass…',
+        style: TextStyle(fontSize: 17, color: context.metro.muted),
+      );
     }
     if (!reading.headingAvailable) {
       return Text(
         'No compass on this device',
         style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontSize: 24,
+          fontWeight: FontWeight.w300,
           color: scheme.onSurface,
         ),
       );
@@ -164,9 +159,17 @@ class CompassScreen extends StatelessWidget {
         settings.northMode == NorthMode.trueNorth ? 'True' : 'Magnetic';
     return Column(
       children: [
-        Text(
-          '${heading.round()}° ${cardinalName(heading)}',
-          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${heading.round()}° '),
+              TextSpan(
+                text: cardinalName(heading),
+                style: TextStyle(color: context.metro.accent),
+              ),
+            ],
+          ),
+          style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w200),
         ),
         const SizedBox(height: 2),
         Text(
@@ -200,7 +203,7 @@ class CompassScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(Icons.place, color: scheme.primary),
+            Icon(Icons.place, color: context.metro.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -209,8 +212,8 @@ class CompassScreen extends StatelessWidget {
                   Text(
                     appState.cityName,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w300,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -242,7 +245,6 @@ class CompassScreen extends StatelessWidget {
   }
 
   Widget _buildAltitudeCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<AltitudeState>(
       stream: appState.altitudeService.states,
       builder: (context, snapshot) {
@@ -255,7 +257,7 @@ class CompassScreen extends StatelessWidget {
                 ? '${(altitude * 3.28084).round()} ft'
                 : '${altitude.round()} m';
         final pressureText =
-            pressure == null ? '—' : '${pressure.toStringAsFixed(1)} hPa';
+            pressure == null ? '—' : pressure.toStringAsFixed(1);
         final source = state == null
             ? ''
             : state.hasBarometer
@@ -263,52 +265,60 @@ class CompassScreen extends StatelessWidget {
                 : state.hasGps
                     ? 'GPS'
                     : 'Waiting…';
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.terrain, color: scheme.primary),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Altitude  $altitudeText',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Pressure $pressureText'
-                        '${source.isNotEmpty ? '  •  $source' : ''}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: scheme.onSurface.withValues(alpha: 0.75),
-                        ),
-                      ),
-                    ],
+                  child: MetroStatTile(
+                    label: 'Altitude',
+                    value: altitudeText,
+                    accentTile: true,
+                    valueFontSize: 36,
                   ),
                 ),
-                if (kIsWeb)
-                  const Tooltip(
-                    message: 'Web altitude comes from GPS — browsers '
-                        'have no barometer.',
-                    child: Icon(Icons.info_outline, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MetroStatTile(
+                    label: 'Pressure hPa',
+                    value: pressureText,
+                    valueFontSize: 36,
                   ),
+                ),
               ],
             ),
-          ),
+            if (source.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Text(
+                      source,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.metro.muted,
+                      ),
+                    ),
+                    if (kIsWeb) ...[
+                      const SizedBox(width: 6),
+                      const Tooltip(
+                        message: 'Web altitude comes from GPS — browsers '
+                            'have no barometer.',
+                        child: Icon(Icons.info_outline, size: 16),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
         );
       },
     );
   }
 
   Widget _buildNoCompassCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Card(
@@ -316,7 +326,7 @@ class CompassScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(Icons.compass_calibration, color: scheme.primary),
+              Icon(Icons.compass_calibration, color: context.metro.accent),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(

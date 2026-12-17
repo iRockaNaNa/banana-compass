@@ -135,7 +135,7 @@ class _HourlyChartPainter extends CustomPainter {
     // Dots + hour labels every 4 hours.
     for (var i = 0; i < points.length; i++) {
       final p = pointAt(i);
-      canvas.drawCircle(p, 3, Paint()..color = lineColor);
+      canvas.drawRect(Rect.fromCenter(center: p, width: 6, height: 6), Paint()..color = lineColor);
       if (i % 4 == 0) {
         _drawText(
           canvas,

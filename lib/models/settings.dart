@@ -3,8 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/coordinates.dart';
 
-/// Look of the app. Dark is the default (Nanatech charcoal + lime).
-enum AppTheme { dark, light, amoled, red }
+/// Look of the app lives in lib/theme/metro_theme.dart (Metro accent,
+/// dark/light background, red light). The old pre-Metro theme choice
+/// (settings_theme) is read once there to seed the Metro defaults.
 
 /// Which north the compass needle points to.
 enum NorthMode { trueNorth, magneticNorth }
@@ -16,10 +17,9 @@ enum Units { metric, imperial }
 enum CompassShape { classic, modern, minimal }
 
 /// User settings, saved in SharedPreferences and shared with the whole
-/// app through a [ChangeNotifier] so the theme and the compass update
+/// app through a [ChangeNotifier] so the compass updates
 /// the moment a setting changes.
 class AppSettings extends ChangeNotifier {
-  AppTheme theme = AppTheme.dark;
   NorthMode northMode = NorthMode.trueNorth;
   CoordFormat coordFormat = CoordFormat.dd;
   bool showMils = false;
@@ -27,7 +27,6 @@ class AppSettings extends ChangeNotifier {
   bool fastRefresh = false;
   CompassShape compassShape = CompassShape.classic;
 
-  static const _themeKey = 'settings_theme';
   static const _northKey = 'settings_north';
   static const _coordKey = 'settings_coord_format';
   static const _milsKey = 'settings_show_mils';
@@ -50,7 +49,6 @@ class AppSettings extends ChangeNotifier {
     _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      theme = AppTheme.values[prefs.getInt(_themeKey) ?? 0];
       northMode = NorthMode.values[prefs.getInt(_northKey) ?? 0];
       coordFormat = CoordFormat.values[prefs.getInt(_coordKey) ?? 0];
       showMils = prefs.getBool(_milsKey) ?? false;
@@ -66,7 +64,6 @@ class AppSettings extends ChangeNotifier {
   Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_themeKey, theme.index);
       await prefs.setInt(_northKey, northMode.index);
       await prefs.setInt(_coordKey, coordFormat.index);
       await prefs.setBool(_milsKey, showMils);
@@ -76,12 +73,6 @@ class AppSettings extends ChangeNotifier {
     } catch (_) {
       // Settings still apply for this session.
     }
-  }
-
-  void setTheme(AppTheme value) {
-    theme = value;
-    _save();
-    notifyListeners();
   }
 
   void setNorthMode(NorthMode value) {

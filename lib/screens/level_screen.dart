@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/level_service.dart';
+import '../theme/metro_theme.dart';
 import '../utils/tilt_math.dart';
 
 /// The level tab: a bubble level with a custom zero (tare) and a lock.
@@ -14,7 +15,7 @@ class LevelScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.metro;
     return StreamBuilder<LevelState>(
       stream: levelService.states,
       builder: (context, snapshot) {
@@ -30,35 +31,43 @@ class LevelScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           child: Column(
             children: [
-              _LevelDial(tilt: tilt, accent: scheme.primary),
+              _LevelDial(tilt: tilt, accent: palette.accent, ring: palette.muted),
               const SizedBox(height: 20),
               if (tilt.isLevel())
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  color: palette.accent,
                   child: Text(
                     'LEVEL',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+                      color: palette.onAccent,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 20,
+                      letterSpacing: 3,
                     ),
                   ),
                 )
               else
-                Text(
-                  'Pitch ${tilt.pitch.toStringAsFixed(1)}°  •  '
-                  'Roll ${tilt.roll.toStringAsFixed(1)}°',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MetroStatTile(
+                        label: 'Pitch',
+                        value: '${tilt.pitch.toStringAsFixed(1)}°',
+                        valueFontSize: 36,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: MetroStatTile(
+                        label: 'Roll',
+                        value: '${tilt.roll.toStringAsFixed(1)}°',
+                        valueFontSize: 36,
+                      ),
+                    ),
+                  ],
                 ),
               const SizedBox(height: 24),
               Wrap(
@@ -98,7 +107,7 @@ class LevelScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
-                  color: scheme.onSurface.withValues(alpha: 0.65),
+                  color: palette.muted,
                 ),
               ),
             ],
@@ -109,7 +118,7 @@ class LevelScreen extends StatelessWidget {
   }
 
   Widget _buildUnavailable(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.metro;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -119,12 +128,12 @@ class LevelScreen extends StatelessWidget {
             Icon(
               Icons.balance,
               size: 64,
-              color: scheme.onSurface.withValues(alpha: 0.4),
+              color: palette.muted,
             ),
             const SizedBox(height: 16),
             const Text(
               'No level sensor here',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
             ),
             const SizedBox(height: 8),
             Text(
@@ -134,7 +143,7 @@ class LevelScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
-                color: scheme.onSurface.withValues(alpha: 0.7),
+                color: palette.muted,
               ),
             ),
           ],
@@ -148,10 +157,15 @@ class LevelScreen extends StatelessWidget {
 /// toward the high side. 1 degree of tilt moves the bubble 6 logical
 /// pixels, clamped inside the dial.
 class _LevelDial extends StatelessWidget {
-  const _LevelDial({required this.tilt, required this.accent});
+  const _LevelDial({
+    required this.tilt,
+    required this.accent,
+    required this.ring,
+  });
 
   final Tilt tilt;
   final Color accent;
+  final Color ring;
 
   @override
   Widget build(BuildContext context) {
@@ -159,17 +173,22 @@ class _LevelDial extends StatelessWidget {
       width: 280,
       height: 280,
       child: CustomPaint(
-        painter: _LevelDialPainter(tilt: tilt, accent: accent),
+        painter: _LevelDialPainter(tilt: tilt, accent: accent, ring: ring),
       ),
     );
   }
 }
 
 class _LevelDialPainter extends CustomPainter {
-  _LevelDialPainter({required this.tilt, required this.accent});
+  _LevelDialPainter({
+    required this.tilt,
+    required this.accent,
+    required this.ring,
+  });
 
   final Tilt tilt;
   final Color accent;
+  final Color ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -177,7 +196,7 @@ class _LevelDialPainter extends CustomPainter {
     final radius = size.width / 2 - 4;
 
     final ringPaint = Paint()
-      ..color = accent.withValues(alpha: 0.35)
+      ..color = ring.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawCircle(center, radius, ringPaint);
@@ -186,7 +205,7 @@ class _LevelDialPainter extends CustomPainter {
 
     // Crosshair.
     final crossPaint = Paint()
-      ..color = accent.withValues(alpha: 0.35)
+      ..color = ring.withValues(alpha: 0.45)
       ..strokeWidth = 1.5;
     canvas.drawLine(
       Offset(center.dx - radius, center.dy),
@@ -206,23 +225,30 @@ class _LevelDialPainter extends CustomPainter {
     final dx = (tilt.roll * pixelsPerDegree).clamp(-maxOffset, maxOffset);
     final dy = (-tilt.pitch * pixelsPerDegree).clamp(-maxOffset, maxOffset);
     final bubbleCenter = center + Offset(dx, dy);
-    canvas.drawCircle(
-      bubbleCenter,
-      24,
-      Paint()..color = accent.withValues(alpha: 0.25),
+    // Square Metro marker instead of a round bubble.
+    final marker = Rect.fromCenter(
+      center: bubbleCenter,
+      width: 40,
+      height: 40,
     );
-    canvas.drawCircle(
-      bubbleCenter,
-      24,
+    canvas.drawRect(marker, Paint()..color = accent.withValues(alpha: 0.25));
+    canvas.drawRect(
+      marker,
       Paint()
         ..color = accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    canvas.drawCircle(bubbleCenter, 4, Paint()..color = accent);
+    canvas.drawRect(
+      Rect.fromCenter(center: bubbleCenter, width: 8, height: 8),
+      Paint()..color = accent,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _LevelDialPainter old) =>
-      old.tilt.pitch != tilt.pitch || old.tilt.roll != tilt.roll;
+      old.tilt.pitch != tilt.pitch ||
+      old.tilt.roll != tilt.roll ||
+      old.accent != accent ||
+      old.ring != ring;
 }

@@ -25,9 +25,17 @@ of that app's code, assets, or UI.
 | Extended metrics — Feels Like, Dew Point, Visibility, Air Quality | | ✅ |
 | Faster refresh — weather every 10 min, GPS altitude every 10 s | | ✅ |
 
-**Themes:** Dark (charcoal #121212, lime #C8FF00 — the default), Light,
-Pure AMOLED black, and Red Light night-vision (red on black, so it
-doesn't wreck dark-adapted eyes).
+**Metro UI (Dec 16, 2026, local — awaiting Antonio's approval to push):**
+Windows Phone design language matching Chance of Bananas, TypeReady, and
+the Nanatech website — pivot navigation (compass / level / weather),
+flat Live Tiles, big light type, square ticks and markers on the rose.
+Personalization is free: accent picker (banana #F5C400 default, cobalt,
+teal, magenta, lime, orange, purple, crimson) + dark/light background
+in Settings. The old Red Light night-vision theme survives as a switch
+(red on black); Metro dark is already pure black, so the old AMOLED
+theme needs no successor. First Metro launch honors the pre-Metro
+Light/Red Light choice. Premium gating, product IDs, sensor logic, and
+storage keys untouched.
 
 **Premium:** `$0.99/month` with a 7-day free trial
 (`banana_premium_monthly`), or `$10` one-time (`banana_premium_lifetime`).
@@ -72,7 +80,7 @@ flutter pub get
 flutter run                 # Android phone / emulator
 flutter run -d chrome       # Web, on the PC
 flutter analyze             # must be clean
-flutter test                # 48 tests
+flutter test                # 59 tests
 flutter build web --release --base-href /banana-compass/
 ```
 
@@ -134,10 +142,12 @@ from `/`).
 
 ```
 lib/
-  main.dart                  App entry, Nanatech themes, bottom nav
+  main.dart                  App entry, Metro theme, pivot navigation
+  theme/
+    metro_theme.dart         Metro palette, accent picker, tiles, pivot
   models/
     app_state.dart           Shared GPS + weather state for all tabs
-    settings.dart            Theme, north mode, units, shape (saved)
+    settings.dart            North mode, units, shape (saved)
     weather_data.dart        Open-Meteo current + hourly + air quality
   services/
     compass_service.dart     Smoothed heading + WMM2025 declination
@@ -162,9 +172,10 @@ lib/
     compass_screen.dart      Rose, heading, coordinates, altitude
     level_screen.dart        Bubble level dial + tare/lock
     weather_screen.dart      Current + hourly + Premium chart/metrics
-    settings_screen.dart     Theme, units, shapes, Premium row
+    settings_screen.dart     Appearance, units, shapes, Premium row
     paywall_screen.dart      Buy/restore (Android) or Android upsell (web)
-test/                        48 tests: declination, coordinates, heading
+test/                        59 tests: declination, coordinates, heading
                              math, tilt math, premium, weather data,
-                             purchase debug unlock, compass rose widgets
+                             purchase debug unlock, compass rose widgets,
+                             Metro theme (accent, red light, migration)
 ```
